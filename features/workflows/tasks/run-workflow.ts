@@ -77,8 +77,8 @@ export const runWorkflowTask = task({
 
     // The run owns one Browserbase session, opened lazily on the first browser step
     // and reused by every later one, so the recording spans the whole flow. The
-    // LLM routes through Browserbase's Model Gateway (BROWSERBASE_API_KEY), so no
-    // separate provider key is needed.
+    // LLM is called directly with GOOGLE_GENERATIVE_AI_API_KEY; disableAPI skips
+    // Stagehand's hosted API, which rejected the free plan as "expired".
     let stagehand: Stagehand | undefined
     // The Browserbase session id, captured the moment the session opens so it can
     // be returned in the run's output — a panel reads it there to fetch the replay
@@ -89,7 +89,11 @@ export const runWorkflowTask = task({
       stagehand = new Stagehand({
         env: "BROWSERBASE",
         apiKey: process.env.BROWSERBASE_API_KEY!,
-        model: "google/gemini-2.5-flash",
+        model: {
+          modelName: "google/gemini-3.5-flash",
+          apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY!,
+        },
+        disableAPI: true,
         // Pino's logging backend spawns a thread-stream worker (lib/worker.js)
         // that can't be resolved inside trigger.dev's bundled output. Disable it —
         // the option exists for exactly these minimal/bundled environments.
